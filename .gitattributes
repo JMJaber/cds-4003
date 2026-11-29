@@ -1,0 +1,3 @@
+*.joblib binary
+*.pptx binary
+*.csv text eol=lf

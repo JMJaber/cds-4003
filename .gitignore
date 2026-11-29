@@ -1,0 +1,8 @@
+flights.csv
+flights_raw.csv
+data/raw/*.csv
+_old_cancellation_project/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.streamlit/secrets.toml
