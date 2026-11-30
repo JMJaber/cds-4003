@@ -6,3 +6,4 @@ _old_cancellation_project/
 __pycache__/
 .ipynb_checkpoints/
 .streamlit/secrets.toml
+publish.bat

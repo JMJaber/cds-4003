@@ -17,7 +17,6 @@ MONTHS = {1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "Jun
           8: "August", 9: "September", 10: "October", 11: "November", 12: "December"}
 
 
-# ---------- load files once ----------
 @st.cache_resource
 def load_model():
     return joblib.load("flight_delay_model.joblib")
@@ -38,11 +37,9 @@ THRESHOLD = metrics["threshold"]
 
 
 def pct_delayed(df, col):
-    """% of delayed flights for each value of a column."""
     return (df.groupby(col)["DELAYED"].mean() * 100).round(1).rename("% delayed")
 
 
-# ---------- header ----------
 st.title("✈️ Flight Delay Prediction")
 st.caption("CDS-4003 project · CRISP-DM · Will a US domestic flight arrive 15+ minutes late? "
            "Predicted from the flight schedule only.")
@@ -50,18 +47,18 @@ st.caption("CDS-4003 project · CRISP-DM · Will a US domestic flight arrive 15+
 tab_pred, tab_insights, tab_model, tab_about = st.tabs(
     ["🔮 Predict a flight", "📊 Delay insights", "📈 Model results", "ℹ️ About the project"])
 
-# ---------- 1) predict ----------
+# Predict
 with tab_pred:
     st.subheader("Enter the flight details")
     c1, c2, c3 = st.columns(3)
     with c1:
-        airline = st.selectbox("Airline", list(AIRLINES), format_func=lambda c: f"{c} – {AIRLINES[c]}",
-                               index=list(AIRLINES).index("AA"))
         origins = sorted(routes["ORIGIN_AIRPORT"].unique())
         origin = st.selectbox("From (origin airport)", origins, index=origins.index("ORD"))
-    with c2:
         dests = sorted(routes.loc[routes["ORIGIN_AIRPORT"] == origin, "DESTINATION_AIRPORT"].unique())
         dest = st.selectbox("To (destination airport)", dests, index=dests.index("LAX") if "LAX" in dests else 0)
+    with c2:
+        airline = st.selectbox("Airline", list(AIRLINES), format_func=lambda c: f"{c} – {AIRLINES[c]}",
+                               index=list(AIRLINES).index("AA"))
         month = st.selectbox("Month", list(MONTHS), format_func=MONTHS.get, index=6)
     with c3:
         day = st.selectbox("Day of week", list(DAYS), format_func=DAYS.get, index=4)
@@ -93,19 +90,21 @@ with tab_pred:
         st.caption("The threshold was chosen to give the lowest cost of mistakes "
                    f"(missed delay = AED {metrics['cost_fn']:,}, false alarm = AED {metrics['cost_fp']:,}).")
 
-# ---------- 2) insights ----------
+# Insights
 with tab_insights:
     st.write(f"Based on a sample of {len(sample):,} cleaned 2015 flights.")
     k1, k2, k3 = st.columns(3)
     k1.metric("Flights delayed 15+ min", f"{sample['DELAYED'].mean():.1%}")
-    busy_hours = sample["DEP_HOUR"].value_counts()
-    busy_hours = sample[sample["DEP_HOUR"].isin(busy_hours[busy_hours >= 300].index)]
+    # Skip hours with too few flights (noisy rates)
+    counts = sample["DEP_HOUR"].value_counts()
+    busy_hours = sample[sample["DEP_HOUR"].isin(counts[counts >= 300].index)]
     k2.metric("Worst departure hour", f"{pct_delayed(busy_hours, 'DEP_HOUR').idxmax()}:00")
-    k3.metric("Most punctual airline", AIRLINES[pct_delayed(sample, "AIRLINE").idxmin()])
+    best = pct_delayed(sample, "AIRLINE").idxmin()
+    k3.metric("Most punctual airline", AIRLINES[best].split()[0], help=AIRLINES[best])
 
     c1, c2 = st.columns(2)
-    c1.markdown("**% delayed by departure hour**")
-    c1.line_chart(pct_delayed(sample, "DEP_HOUR"))
+    c1.markdown("**% delayed by departure hour** (5 am – 10 pm)")
+    c1.line_chart(pct_delayed(busy_hours, "DEP_HOUR"))
     c2.markdown("**% delayed by month** (October was removed in cleaning)")
     c2.bar_chart(pct_delayed(sample, "MONTH").rename(index=lambda m: f"{m:02d} {MONTHS[m][:3]}"))
 
@@ -120,7 +119,7 @@ with tab_insights:
     busy = sample[sample["ORIGIN_AIRPORT"].isin(top)]
     st.bar_chart(pct_delayed(busy, "ORIGIN_AIRPORT").sort_values(ascending=False))
 
-# ---------- 3) model results ----------
+# Model results
 with tab_model:
     final = metrics["final"]
     st.subheader(f"Final model: Random Forest (threshold {THRESHOLD})")
@@ -164,7 +163,7 @@ with tab_model:
     st.caption(f"5-fold cross-validation AUC: {sum(cv) / len(cv):.3f} (from {min(cv):.3f} to {max(cv):.3f}), "
                f"so the model is stable. Train rows: {metrics['train_rows']:,}, test rows: {metrics['test_rows']:,}.")
 
-# ---------- 4) about ----------
+# About
 with tab_about:
     st.markdown("""
 **Business problem.** About 1 in 5 flights arrives late. If the operations team knows the day before which

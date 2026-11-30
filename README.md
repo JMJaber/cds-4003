@@ -2,7 +2,9 @@
 
 CDS-4003 Data Science for Business Applications · CRISP-DM project · deployed with Streamlit
 
-**Live app:** _add the Streamlit link here after deploying_
+**Live app:** https://jmjaber-flight-delay.streamlit.app  
+**Code:** https://github.com/JMJaber/cds-4003  
+**Slides:** `Flight_Delay_Prediction.pptx`
 
 ## The project in one minute
 
@@ -23,7 +25,8 @@ About 1 in 5 US flights arrives late, and every late flight costs the airline mo
 
 | File | What it is |
 |---|---|
-| `make_dataset.py` | Builds the dirty dataset `flights_raw.csv` from the Kaggle file and checks the project rules |
+| `make_dataset.py` | Builds the dirty dataset `flights_raw.csv.gz` from the Kaggle file and checks the project rules |
+| `flights_raw.csv.gz` | The dirty dataset (306,000 × 32, compressed) that the notebook starts from |
 | `flight_delay_project.ipynb` | The main notebook: every CRISP-DM step, with outputs |
 | `app.py` | The Streamlit website |
 | `flight_delay_model.joblib` | Saved pipeline (one-hot encoding → scaling → Random Forest) |
@@ -31,9 +34,10 @@ About 1 in 5 US flights arrives late, and every late flight costs the airline mo
 | `app_sample.csv` | 30,000 cleaned flights for the app charts |
 | `routes.csv` | Typical distance and flight time per route (used by the app) |
 | `requirements.txt` | Packages for Streamlit Cloud |
+| `Flight_Delay_Prediction.pptx` | Presentation slides (14 slides, with speaker notes) |
 
-`flights_raw.csv` (43 MB) is not uploaded. To rebuild it, download `flights.csv` from
-[Kaggle: usdot/flight-delays](https://www.kaggle.com/datasets/usdot/flight-delays) and run `python make_dataset.py flights.csv`.
+The original Kaggle file (`flights.csv`, 592 MB) is not uploaded. You only need it to rebuild the dataset: download it from
+[Kaggle: usdot/flight-delays](https://www.kaggle.com/datasets/usdot/flight-delays) and run `python make_dataset.py flights.csv` (same seed, same result).
 
 ## 1. Business Understanding
 - **Question:** using only schedule information, can we predict which flights will arrive at least 15 minutes late?
@@ -101,8 +105,9 @@ The pipeline is saved with `joblib` and served by a Streamlit app with four tabs
 
 ## Run it yourself
 ```bash
+git clone https://github.com/JMJaber/cds-4003.git
+cd cds-4003
 pip install -r requirements.txt matplotlib seaborn jupyter
-python make_dataset.py flights.csv          # optional: rebuild the raw data
-jupyter notebook flight_delay_project.ipynb  # optional: retrain the model
-streamlit run app.py
+jupyter notebook flight_delay_project.ipynb  # re-run the analysis (data is included)
+streamlit run app.py                         # run the website locally
 ```
